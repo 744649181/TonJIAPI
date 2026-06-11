@@ -10,7 +10,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const ROOT = 'E:/NEW-toy/tongji-webai2api';
+// 与其他 probe 脚本一致,用 __dirname 派生项目根(避免硬编码 Windows 路径)
+const ROOT = path.resolve(__dirname, '..');
 const { initBrowserBase } = await import(pathToFileURL(path.join(ROOT, 'src/backend/engine/launcher.js')).href);
 const userDataDir = path.join(ROOT, 'data/camoufoxUserData_tongji');
 const { context, page } = await initBrowserBase(

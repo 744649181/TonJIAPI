@@ -109,7 +109,7 @@ echo
 
 # --- Step 6: Check API key, generate if placeholder ---
 echo -e "${GRAY}[6/6]${RESET} Checking API key..."
-if grep -q "sk-xxxxxxxx" data/config.yaml; then
+if grep -q "sk-change-me-to-your-secure-key" data/config.yaml; then
     echo -e "${YELLOW}[!]${RESET} API key in data/config.yaml is still the placeholder"
     echo -e "${GRAY}    Generating a new one...${RESET}"
     NEW_KEY=$(node scripts/genkey.js 2>/dev/null | grep -oE 'sk-[a-f0-9]+' | head -1)
@@ -118,7 +118,7 @@ if grep -q "sk-xxxxxxxx" data/config.yaml; then
         node -e "
             const fs = require('fs');
             const c = fs.readFileSync('data/config.yaml', 'utf8');
-            fs.writeFileSync('data/config.yaml', c.replace(/sk-xxxxxxxx[^\n]*/, '$NEW_KEY'));
+            fs.writeFileSync('data/config.yaml', c.replace(/sk-change-me-to-your-secure-key[^\n]*/, '$NEW_KEY'));
         "
         echo -e "${GREEN}[OK] API key replaced in data/config.yaml${RESET}"
         echo -e "${GRAY}    New key: $NEW_KEY${RESET}"

@@ -161,7 +161,7 @@ echo %YELLOW%[!]%RESET% Could not auto-init database. Run: node scripts\init.js 
 echo.
 
 :check_key
-findstr /C:"sk-xxxxxxxx" data\config.yaml >nul 2>&1
+findstr /C:"sk-change-me-to-your-secure-key" data\config.yaml >nul 2>&1
 if errorlevel 1 goto :key_ok
 echo %YELLOW%[!]%RESET% API key in data\config.yaml is still the placeholder
 echo     Generating a new one...
@@ -172,7 +172,7 @@ echo.
 goto :done
 
 :key_replaced
-powershell -NoProfile -Command "$c = Get-Content 'data\config.yaml' -Raw; $c = $c -replace 'sk-xxxxxxxx[^\r\n]*', '!NEW_KEY!'; Set-Content -Path 'data\config.yaml' -Value $c -Encoding utf8 -NoNewline" >nul 2>&1
+powershell -NoProfile -Command "$c = Get-Content 'data\config.yaml' -Raw; $c = $c -replace 'sk-change-me-to-your-secure-key[^\r\n]*', '!NEW_KEY!'; Set-Content -Path 'data\config.yaml' -Value $c -Encoding utf8 -NoNewline" >nul 2>&1
 echo %GREEN%[OK]%RESET% API key replaced in data\config.yaml
 echo     New key: !NEW_KEY!
 echo.

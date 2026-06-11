@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Continue'
-Set-Location E:\NEW-toy\WebAI2API
+Set-Location (Join-Path $PSScriptRoot '..')
 
 # 0. clean lingering processes
 Get-Process camoufox,firefox -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
@@ -8,7 +8,7 @@ Get-Process node -EA SilentlyContinue | Where-Object {
 } | Stop-Process -Force -EA SilentlyContinue
 
 # 1. cookies file check
-$cookieFile = 'E:\NEW-toy\WebAI2API\data\camoufoxUserData_tongji\cookies.sqlite'
+$cookieFile = Join-Path (Get-Location) 'data\camoufoxUserData_tongji\cookies.sqlite'
 if (Test-Path $cookieFile) {
     $sz = (Get-Item $cookieFile).Length
     Write-Host "OK cookies.sqlite = $sz bytes" -ForegroundColor Green
@@ -18,15 +18,16 @@ if (Test-Path $cookieFile) {
 }
 
 # 2. spawn supervisor in background
-$logF = 'E:\NEW-toy\WebAI2API\smoke-test.log'
-$errF = 'E:\NEW-toy\WebAI2API\smoke-test.err'
+$logF = Join-Path (Get-Location) 'smoke-test.log'
+$errF = Join-Path (Get-Location) 'smoke-test.err'
 if (Test-Path $logF) { Remove-Item -LiteralPath $logF -Force }
 if (Test-Path $errF) { Remove-Item -LiteralPath $errF -Force }
-$p = Start-Process node -ArgumentList 'supervisor.js' -NoNewWindow -PassThru -RedirectStandardOutput $logF -RedirectStandardError $errF -WorkingDirectory 'E:\NEW-toy\WebAI2API'
+$p = Start-Process node -ArgumentList 'supervisor.js' -NoNewWindow -PassThru -RedirectStandardOutput $logF -RedirectStandardError $errF -WorkingDirectory $PSScriptRoot\..
 Write-Host "supervisor PID=$($p.Id), waiting 15s..." -ForegroundColor Cyan
 Start-Sleep -Seconds 15
 
 # 3. /v1/models
+# Auth token: use a placeholder for public commit. Set $env:TONGJI_API_KEY or edit this line for real local runs.
 $AUTH = @{ Authorization = 'Bearer sk-change-me-to-your-secure-key' }
 Write-Host ''
 Write-Host '=== GET /v1/models ===' -ForegroundColor Cyan
@@ -83,6 +84,6 @@ Write-Host '=========== smoke-test.err (last 30) ===========' -ForegroundColor Y
 if (Test-Path $errF) { Get-Content $errF -Tail 30 -Encoding utf8 } else { Write-Host '(empty)' }
 Write-Host ''
 Write-Host '=========== ERROR/WARN lines from system.log ===========' -ForegroundColor Magenta
-if (Test-Path 'E:\NEW-toy\WebAI2API\data\logs\system.log') {
-    Select-String -LiteralPath 'E:\NEW-toy\WebAI2API\data\logs\system.log' -Pattern 'tongji|ERROR|WARN' -EA SilentlyContinue | Select-Object -Last 30 | ForEach-Object { $_.Line }
+if (Test-Path 'data\logs\system.log') {
+    Select-String -LiteralPath 'data\logs\system.log' -Pattern 'tongji|ERROR|WARN' -EA SilentlyContinue | Select-Object -Last 30 | ForEach-Object { $_.Line }
 }

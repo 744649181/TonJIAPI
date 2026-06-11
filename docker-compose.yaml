@@ -1,11 +1,15 @@
 services:
-  webai-2api:
-    image: foxhui/webai-2api:latest
-    container_name: webai-2api
+  tongji-webai2api:
+    # 本仓库从源码构建,不需要从 Docker Hub 拉上游镜像
+    # 修改 config 后用 `docker compose up -d --build` 重建
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tongji-webai2api
     restart: unless-stopped
     ports:
       - "3000:3000"  # API + WebUI
     volumes:
-      - ./data:/app/data  # 数据和配置持久化，config.yaml 会自动生成到此目录
+      - ./data:/app/data  # 数据和配置持久化,config.yaml 会自动生成到此目录
     shm_size: '2gb'
     init: true

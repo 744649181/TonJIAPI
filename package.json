@@ -1,9 +1,32 @@
 ﻿{
 	"name": "tongji-webai2api",
 	"version": "3.1.0",
-	"description": "Fork of webai-2api: OpenAI-compatible API proxy for the tongji (agent.tongji.edu.cn hiagent) platform. Adds true streaming, native multi-turn messages[], and dynamic model discovery.",
+	"description": "OpenAI-compatible API proxy for the Tongji University hiagent platform (agent.tongji.edu.cn). Fork of webai-2api. Adds true streaming, native multi-turn messages[], dynamic model discovery, and OpenAI sampling-param passthrough (temperature/top_p/max_tokens).",
 	"license": "MIT",
 	"author": "LyonBian (forked from foxhui/WebAI2API)",
+	"homepage": "https://github.com/LyonBian/tongji-webai2api#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/LyonBian/tongji-webai2api.git"
+	},
+	"bugs": {
+		"url": "https://github.com/LyonBian/tongji-webai2api/issues"
+	},
+	"keywords": [
+		"openai",
+		"openai-compatible",
+		"api-proxy",
+		"tongji",
+		"hiagent",
+		"tongji-university",
+		"browser-automation",
+		"camoufox",
+		"playwright",
+		"llm-gateway"
+	],
+	"engines": {
+		"node": ">=18.0.0"
+	},
 	"type": "module",
 	"scripts": {
 		"start": "node supervisor.js",

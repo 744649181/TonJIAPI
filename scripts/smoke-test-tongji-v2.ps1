@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Continue'
-Set-Location E:\NEW-toy\WebAI2API
+Set-Location (Join-Path $PSScriptRoot '..')
 
 # 0. clean lingering processes
 Get-Process camoufox,firefox -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
@@ -9,21 +9,22 @@ Get-Process node -EA SilentlyContinue | Where-Object {
 Start-Sleep -Milliseconds 800
 
 # 1. cookies check
-$cookieFile = 'E:\NEW-toy\WebAI2API\data\camoufoxUserData_tongji\cookies.sqlite'
+$cookieFile = Join-Path (Get-Location) 'data\camoufoxUserData_tongji\cookies.sqlite'
 if (-not (Test-Path $cookieFile)) {
     Write-Host 'FAIL cookies.sqlite NOT FOUND' -ForegroundColor Red
     exit 1
 }
 
 # 2. spawn supervisor
-$logF = 'E:\NEW-toy\WebAI2API\smoke-test-v2.log'
-$errF = 'E:\NEW-toy\WebAI2API\smoke-test-v2.err'
+$logF = Join-Path (Get-Location) 'smoke-test-v2.log'
+$errF = Join-Path (Get-Location) 'smoke-test-v2.err'
 if (Test-Path $logF) { Remove-Item -LiteralPath $logF -Force }
 if (Test-Path $errF) { Remove-Item -LiteralPath $errF -Force }
-$p = Start-Process node -ArgumentList 'supervisor.js' -NoNewWindow -PassThru -RedirectStandardOutput $logF -RedirectStandardError $errF -WorkingDirectory 'E:\NEW-toy\WebAI2API'
+$p = Start-Process node -ArgumentList 'supervisor.js' -NoNewWindow -PassThru -RedirectStandardOutput $logF -RedirectStandardError $errF -WorkingDirectory $PSScriptRoot\..
 Write-Host "supervisor PID=$($p.Id), waiting 20s for browser+discoverModels..." -ForegroundColor Cyan
 Start-Sleep -Seconds 20
 
+# Auth token: placeholder for public commit. Set $env:TONGJI_API_KEY or edit for real local runs.
 $AUTH = @{ Authorization = 'Bearer sk-change-me-to-your-secure-key' }
 $BASE = 'http://127.0.0.1:3000'
 
@@ -188,6 +189,6 @@ Write-Host '=========== smoke-test-v2.log (last 30) ===========' -ForegroundColo
 if (Test-Path $logF) { Get-Content $logF -Tail 30 -Encoding utf8 }
 Write-Host ''
 Write-Host '=========== tongji-related log lines ===========' -ForegroundColor Magenta
-if (Test-Path 'E:\NEW-toy\WebAI2API\data\logs\system.log') {
-    Select-String -LiteralPath 'E:\NEW-toy\WebAI2API\data\logs\system.log' -Pattern 'tongji' -EA SilentlyContinue | Select-Object -Last 20 | ForEach-Object { $_.Line }
+if (Test-Path 'data\logs\system.log') {
+    Select-String -LiteralPath 'data\logs\system.log' -Pattern 'tongji' -EA SilentlyContinue | Select-Object -Last 20 | ForEach-Object { $_.Line }
 }
