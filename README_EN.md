@@ -110,14 +110,16 @@ This project supports both **source code execution** and **Docker containerized 
 > - Connection is possible via the virtual display section of the WebUI.
 > - **WebUI transmission is unencrypted. Please use SSH tunneling or HTTPS in public network environments.**
 
-**Start with Docker CLI**
+**Start with Docker CLI** (build from source)
 ```bash
-docker run -d --name webai-2api \
+docker build -t tongji-webai2api .
+docker run -d --name tongji-webai2api \
   -p 3000:3000 \
   -v "$(pwd)/data:/app/data" \
   --shm-size=2gb \
-  foxhui/webai-2api:latest
+  tongji-webai2api
 ```
+Or use `docker compose up -d` (uses the local `docker-compose.yaml`).
 
 **Start with Docker Compose**
 ```bash
