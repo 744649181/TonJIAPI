@@ -297,17 +297,82 @@ async function streamChat(page, session, messageId, onDelta, { timeoutMs = 30000
     return { fullText, reasoningText };
 }
 
+// ============ applyUserSettings (把 OpenAI 采样参数同步到平台) ============
+
+/**
+ * 调 Action=UpdateModelUserSettings 把温度 / top_p / max_tokens 同步到平台。
+ *
+ * 平台 settings 是 merge 模式:必须把 5 个 setting 全部传一遍(参见 6-11 抓包),
+ * 缺少的项会被后端用 default 覆盖。这里默认保留所有原值(空 system_prompt、
+ * chat_completions_api api_type),只覆盖 OpenAI 透传过来的字段。
+ *
+ * 范围钳制(parse.js 也做了双保险):
+ *   temperature  0–1
+ *   top_p        0–1
+ *   max_tokens   1–16384 (Int)
+ *
+ * @param {object} page
+ * @param {object} session - ensureSession 返回的 {conversationId, sessionId, modelServiceId}
+ * @param {object} genOptions - {temperature?, top_p?, max_tokens?}
+ * @param {object} meta - log meta
+ */
+async function applyUserSettings(page, session, genOptions, meta) {
+    // 5 个固定 settings,只覆盖 OpenAI 传过来的 3 个
+    const settings = [
+        { Name: 'system_prompt', Type: 'Text',   Value: '' },
+        { Name: 'api_type',       Type: 'String', Value: 'chat_completions_api' },
+        { Name: 'top_p',          Type: 'Float',  Value: '1' },
+        { Name: 'max_tokens',     Type: 'Int',    Value: '8192' },
+        { Name: 'temperature',    Type: 'Float',  Value: '1' },
+    ];
+    if (typeof genOptions.temperature === 'number') {
+        const t = Math.max(0, Math.min(1, genOptions.temperature));
+        settings.find(s => s.Name === 'temperature').Value = String(t);
+    }
+    if (typeof genOptions.top_p === 'number') {
+        const p = Math.max(0, Math.min(1, genOptions.top_p));
+        settings.find(s => s.Name === 'top_p').Value = String(p);
+    }
+    if (typeof genOptions.max_tokens === 'number') {
+        const m = Math.max(1, Math.min(16384, Math.floor(genOptions.max_tokens)));
+        settings.find(s => s.Name === 'max_tokens').Value = String(m);
+    }
+    const body = {
+        WorkspaceID: WORKSPACE_ID,
+        SessionID: session.sessionId,
+        ConversationID: session.conversationId,
+        ModelServiceID: session.modelServiceId,
+        // 关键:UserSettings 是 JSON 字符串,不是数组 (2026-06-11 抓包确认)
+        UserSettings: JSON.stringify(settings),
+    };
+    const r = await aigwCall(page, 'UpdateModelUserSettings', body, { timeoutMs: 30_000 });
+    if (!r.ok || r.json?.Result?.ConversationInfo == null) {
+        // 平台 200 但 result 为空也视作失败 — 真正的成功 result 一定有 ConversationInfo
+        logger.warn('适配器', `[tongji] applyUserSettings 失败: status=${r.status} body=${r.text?.slice(0,200)}`, meta);
+    } else {
+        logger.info('适配器', `[tongji] applyUserSettings OK (temp=${settings.find(s=>s.Name==='temperature').Value}, top_p=${settings.find(s=>s.Name==='top_p').Value}, max_tokens=${settings.find(s=>s.Name==='max_tokens').Value})`, meta);
+    }
+}
+
 // ============ generate 入口 ============
 
 async function generate(context, prompt, imgPaths, modelId, meta = {}) {
     const { page } = context;
-    const { onDelta, messages, id: requestId } = meta;
+    const { onDelta, messages, id: requestId, genOptions } = meta;
     const requestedModelName = modelId || DEFAULT_MODEL;
     const logMeta = { id: requestId };
 
     try {
         // 1. 确保 session (首次创建 / 切换模型)
         const session = await ensureSession(page, requestedModelName, logMeta);
+
+        // 1b. 把 OpenAI 采样参数同步到平台 (hiagent 平台只支持
+        //   temperature / top_p / max_tokens,通过 UpdateModelUserSettings 设置。
+        //   其他 OpenAI 字段 penalty/seed/stop 在平台 settings 列表里不存在,
+        //   parse.js 已经只透传这三个,所以这里不需要分支判断。)
+        if (genOptions && Object.keys(genOptions).length) {
+            await applyUserSettings(page, session, genOptions, logMeta);
+        }
 
         // 2. 取最后一条 user 内容 (hiagent BatchCreateMessages 一次只处理一条 user 消息;
         //    真正的多轮靠 SessionID 维持 — 同 SessionID 第二次 upload 时,后端自动 join 历史)

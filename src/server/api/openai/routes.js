@@ -122,7 +122,7 @@ export function createOpenAIRouter(context) {
                 return;
             }
 
-            const { prompt, imagePaths, modelId, modelName, messages } = parseResult.data;
+            const { prompt, imagePaths, modelId, modelName, messages, genOptions } = parseResult.data;
             const reasoning = data.reasoning === true;
 
             logger.info('服务器', `[队列] 请求入队: ${prompt.slice(0, 100)}...`, { id: requestId, images: imagePaths.length });
@@ -138,7 +138,8 @@ export function createOpenAIRouter(context) {
                 id: requestId,
                 isStreaming,
                 reasoning,
-                messages  // v2: 透传原始 messages,让 adapter 可以使用原生多轮接口
+                messages,  // v2: 透传原始 messages,让 adapter 可以使用原生多轮接口
+                genOptions: genOptions || {},  // OpenAI 采样参数(temperature/top_p/max_tokens),adapter 按需同步到平台
             });
 
         } catch (err) {

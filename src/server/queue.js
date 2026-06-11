@@ -96,7 +96,7 @@ export function createQueueManager(queueConfig, callbacks) {
      * @param {TaskContext} task - 任务上下文
      */
     async function processTask(task) {
-        const { res, prompt, imagePaths, modelId, modelName, id, isStreaming, reasoning, messages } = task;
+        const { res, prompt, imagePaths, modelId, modelName, id, isStreaming, reasoning, messages, genOptions } = task;
         const startTime = Date.now();
 
         // v2: 稳定的 chatId / created,整个请求所有 chunk 共享(OpenAI 客户端要求)
@@ -160,7 +160,7 @@ export function createQueueManager(queueConfig, callbacks) {
 
             // 调用核心生图逻辑 (通过 Pool 分发)
             // v2: meta 多带 onDelta + messages,adapter 可选用(忽略也兼容)
-            const result = await generate(poolContext, prompt, imagePaths, modelId, { id, reasoning, onDelta, messages });
+            const result = await generate(poolContext, prompt, imagePaths, modelId, { id, reasoning, onDelta, messages, genOptions });
 
             // 清除心跳
             if (heartbeatInterval) clearInterval(heartbeatInterval);

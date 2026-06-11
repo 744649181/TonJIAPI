@@ -115,7 +115,7 @@ export async function parseRequest(data, options) {
     // 分支 A: 文本模型解析 (构建虚拟上下文)
     // ============================================================
     if (isTextMode) {
-        return await parseTextRequest(messages, tempDir, imageLimit, modelKey, isStreaming);
+        return await parseTextRequest(messages, tempDir, imageLimit, modelKey, isStreaming, data);
     }
 
     // ============================================================
@@ -127,7 +127,7 @@ export async function parseRequest(data, options) {
 /**
  * 解析文本请求 (构建虚拟上下文)
  */
-async function parseTextRequest(messages, tempDir, imageLimit, modelId, isStreaming) {
+async function parseTextRequest(messages, tempDir, imageLimit, modelId, isStreaming, data) {
     let systemPrompt = '';
     let historyPrompt = '';
     let currentPrompt = '';
@@ -235,10 +235,30 @@ async function parseTextRequest(messages, tempDir, imageLimit, modelId, isStream
             modelId,
             modelName: modelId,
             isStreaming,
-            messages  // v2: 透传原始 messages 数组,让 adapter 可以走原生多轮 API
+            messages,  // v2: 透传原始 messages 数组,让 adapter 可以走原生多轮 API
+            // 透传 OpenAI 采样参数(只有 platform 实际支持的才下发,其他静默忽略 — 详见 tongji.js 注释)
+            genOptions: extractGenOptions(data),
         }
     };
 }
+
+/**
+ * 提取 OpenAI 采样参数,只保留 hiagent 平台实际支持的三个:
+ * temperature / top_p / max_tokens。其他的(penalty/seed/stop 等)静默忽略,
+ * 因为平台的 UpdateModelUserSettings 只暴露这 5 个 setting(参见 6-11 抓包 capture)。
+ *
+ * @param {object} body - OpenAI 请求体
+ * @returns {{temperature?: number, top_p?: number, max_tokens?: number}}
+ */
+function extractGenOptions(body) {
+    const out = {};
+    if (typeof body.temperature === 'number') out.temperature = clamp(body.temperature, 0, 1);
+    if (typeof body.top_p === 'number') out.top_p = clamp(body.top_p, 0, 1);
+    if (typeof body.max_tokens === 'number') out.max_tokens = clamp(Math.floor(body.max_tokens), 1, 16384);
+    return out;
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 /**
  * 解析生图请求 (原有逻辑)
