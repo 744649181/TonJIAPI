@@ -1,4 +1,4 @@
-﻿{
+{
 	"name": "tongji-webai2api",
 	"version": "3.1.0",
 	"description": "OpenAI-compatible API proxy for the Tongji University hiagent platform (agent.tongji.edu.cn). Fork of webai-2api. Adds true streaming, native multi-turn messages[], dynamic model discovery, and OpenAI sampling-param passthrough (temperature/top_p/max_tokens).",
@@ -43,15 +43,15 @@
 	"dependencies": {
 		"@inquirer/prompts": "^8.0.1",
 		"better-sqlite3": "^12.5.0",
-		"camoufox-js": "^0.8.3",
+		"camoufox-js": "^0.11.3",
 		"compressing": "^2.0.0",
-		"fingerprint-generator": "^2.1.78",
+		"fingerprint-generator": "^2.1.86",
 		"ghost-cursor-playwright-port": "^1.4.3",
 		"got-scraping": "^4.1.2",
 		"https-proxy-agent": "^7.0.6",
-		"playwright-core": "^1.57.0",
+		"playwright-core": "^1.62.0",
 		"proxy-chain": "^2.6.0",
-		"sharp": "^0.34.5",
+		"sharp": "^0.35.3",
 		"socks-proxy-agent": "^8.0.5",
 		"yaml": "^2.8.2"
 	}
